@@ -44,7 +44,10 @@ export default function WorkshopDirectory() {
 
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {WORKSHOP_REALISM_PACK_SUMMARIES.map((pack) => (
-            <article key={pack.trade} className="group overflow-hidden rounded-[1.75rem] border border-white/10 bg-slate-950/72 p-5 shadow-2xl backdrop-blur-xl transition hover:-translate-y-1 hover:border-cyan-200/30">
+            <article key={pack.trade} className="group relative overflow-hidden rounded-[1.75rem] border border-white/10 bg-slate-950/72 p-5 shadow-2xl backdrop-blur-xl transition hover:-translate-y-1 hover:border-cyan-200/30">
+              <div className="absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100" style={{ background: `radial-gradient(circle at 18% 20%, ${pack.palette.accent}42, transparent 30%), radial-gradient(circle at 82% 78%, ${pack.palette.hazard}38, transparent 34%)` }} />
+              <div className="absolute -right-8 top-8 h-24 w-24 rounded-full blur-2xl transition-transform duration-700 group-hover:scale-150" style={{ backgroundColor: `${pack.palette.accent}30` }} />
+              <div className="relative">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="text-[10px] font-black uppercase tracking-[0.26em] text-cyan-200/80">{pack.trade}</p>
@@ -81,13 +84,23 @@ export default function WorkshopDirectory() {
                   ))}
                 </div>
               </div>
+              <div className="mt-5 rounded-2xl border border-white/10 bg-black/20 p-3">
+                <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-[0.18em] text-slate-300">
+                  <span>Interaction readiness</span>
+                  <span style={{ color: pack.palette.accent }}>Live</span>
+                </div>
+                <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
+                  <div className="h-full rounded-full bg-gradient-to-r from-cyan-300 via-fuchsia-400 to-amber-300 transition-all duration-700 group-hover:w-full" style={{ width: `${Math.min(94, 52 + pack.interactionCount * 8)}%` }} />
+                </div>
+              </div>
               <div className="mt-5 flex gap-3">
-                <Link to={`/workshop/${pack.trade}`} className="flex-1 rounded-2xl bg-cyan-300 px-4 py-3 text-center text-sm font-black text-slate-950 shadow-[0_12px_32px_rgba(103,232,249,0.25)] transition hover:bg-cyan-200">
-                  Enter workshop
+                <Link to={`/workshop/${pack.trade}`} className="flex-1 rounded-2xl px-4 py-3 text-center text-sm font-black text-slate-950 shadow-[0_12px_32px_rgba(103,232,249,0.25)] transition hover:scale-[1.02]" style={{ background: `linear-gradient(135deg, ${pack.palette.accent}, #67e8f9, #fbbf24)` }}>
+                  Enter moving workshop
                 </Link>
                 <Link to="/lessons" className="rounded-2xl border border-white/12 bg-white/[0.06] px-4 py-3 text-sm font-bold text-white transition hover:bg-white/[0.1]">
                   Lesson packs
                 </Link>
+              </div>
               </div>
             </article>
           ))}

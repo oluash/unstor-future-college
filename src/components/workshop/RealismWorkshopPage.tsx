@@ -21,6 +21,8 @@ export default function RealismWorkshopPage({ tradeId }: RealismWorkshopPageProp
   const [pack, setPack] = useState<WorkshopRealismPack | undefined>();
   const [isPackLoading, setIsPackLoading] = useState(true);
   const [selectedAsset, setSelectedAsset] = useState<WorkshopAssetDef | null>(null);
+  const [simulatorMode, setSimulatorMode] = useState<'orbit' | 'inspect' | 'practice' | 'evidence'>('orbit');
+  const [interactionCount, setInteractionCount] = useState(0);
   const [completedMissionStepIds, setCompletedMissionStepIds] = useState<string[]>([]);
   const [missionCompleted, setMissionCompleted] = useState(false);
   const [safetyDeductions, setSafetyDeductions] = useState(0);
@@ -30,6 +32,8 @@ export default function RealismWorkshopPage({ tradeId }: RealismWorkshopPageProp
     let isMounted = true;
     setIsPackLoading(true);
     setSelectedAsset(null);
+    setSimulatorMode('orbit');
+    setInteractionCount(0);
     setCompletedMissionStepIds([]);
     setMissionCompleted(false);
     setSafetyDeductions(0);
@@ -69,9 +73,16 @@ export default function RealismWorkshopPage({ tradeId }: RealismWorkshopPageProp
   );
   const activeStepNeedsAsset = Boolean(activeStep?.requiredAssetIds.length);
   const canCompleteActiveStep = Boolean(activeStep && (!activeStepNeedsAsset || selectedAssetSupportsStep));
+  const suggestedAssets = useMemo(() => {
+    if (!pack || !activeStep) return pack?.assets.slice(0, 4) ?? [];
+    const required = pack.assets.filter((asset) => activeStep.requiredAssetIds.includes(asset.id));
+    return required.length > 0 ? required : pack.assets.slice(0, 4);
+  }, [activeStep, pack]);
 
   const handleAssetSelect = (asset: WorkshopAssetDef) => {
     setSelectedAsset(asset);
+    setSimulatorMode('inspect');
+    setInteractionCount((count) => count + 1);
     if (!pack) return;
     recordLearnerEvent({
       lessonId: workshopLessonId,
@@ -133,6 +144,8 @@ export default function RealismWorkshopPage({ tradeId }: RealismWorkshopPageProp
 
     const nextCompleted = [...completedMissionStepIds, activeStep.id];
     setCompletedMissionStepIds(nextCompleted);
+    setSimulatorMode('practice');
+    setInteractionCount((count) => count + 1);
     addXP(activeStep.points);
     recordLearnerEvent({
       lessonId: workshopLessonId,
@@ -168,6 +181,7 @@ export default function RealismWorkshopPage({ tradeId }: RealismWorkshopPageProp
     const maxScore = activeInteraction.points + allStepPoints;
     const finalScore = Math.max(0, Math.min(maxScore, rawScore - safetyDeductions));
     setMissionCompleted(true);
+    setSimulatorMode('evidence');
     addXP(Math.max(0, activeInteraction.points - safetyDeductions));
     captureAssessmentEvidence({
       lessonId: workshopLessonId,
@@ -311,6 +325,22 @@ export default function RealismWorkshopPage({ tradeId }: RealismWorkshopPageProp
             </span>
           </div>
 
+          <div className="mt-4 grid grid-cols-3 gap-2 rounded-2xl border border-fuchsia-200/20 bg-gradient-to-br from-fuchsia-500/15 via-cyan-400/10 to-emerald-400/10 p-3">
+            {(['orbit', 'inspect', 'practice'] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setSimulatorMode(mode)}
+                className={`rounded-xl px-3 py-2 text-[10px] font-black uppercase tracking-[0.14em] transition ${simulatorMode === mode ? 'bg-white text-slate-950 shadow-[0_12px_30px_rgba(255,255,255,0.22)]' : 'border border-white/10 bg-white/5 text-slate-100 hover:bg-white/10'}`}
+              >
+                {mode === 'orbit' ? 'Scan bay' : mode === 'inspect' ? 'Inspect tool' : 'Run step'}
+              </button>
+            ))}
+            <p className="col-span-3 text-xs leading-relaxed text-slate-100/80">
+              Simulator actions: {interactionCount} · Mode: <strong className="text-white">{simulatorMode}</strong>. Tap glowing equipment rings, choose suggested tools, then complete the current practical step.
+            </p>
+          </div>
+
           {activeInteraction && (
             <div className="mt-4 rounded-2xl border border-emerald-200/20 bg-emerald-300/10 p-4">
               <div className="flex items-center justify-between gap-3">
@@ -339,6 +369,18 @@ export default function RealismWorkshopPage({ tradeId }: RealismWorkshopPageProp
                   Required equipment: {activeStep.requiredAssetIds.map((assetId) => pack.assets.find((asset) => asset.id === assetId)?.name ?? assetId).join(', ')}
                 </p>
               )}
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                {suggestedAssets.map((asset) => (
+                  <button
+                    key={asset.id}
+                    type="button"
+                    onClick={() => handleAssetSelect(asset)}
+                    className={`rounded-xl border px-3 py-2 text-left text-xs font-bold transition ${selectedAsset?.id === asset.id ? 'border-cyan-200 bg-cyan-200 text-slate-950 shadow-[0_10px_30px_rgba(103,232,249,0.22)]' : 'border-white/10 bg-white/5 text-slate-100 hover:border-cyan-200/40 hover:bg-cyan-300/10'}`}
+                  >
+                    {asset.name}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 

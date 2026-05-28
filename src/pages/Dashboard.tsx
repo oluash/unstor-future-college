@@ -121,6 +121,42 @@ export default function Dashboard() {
         </div>
       </motion.section>
 
+      <motion.section variants={itemVariants} className="grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
+        <Link to="/workshop-directory" className="premium-card-strong group relative overflow-hidden rounded-[1.75rem] p-5 sm:p-6 transition-all hover:-translate-y-1 hover:border-cyan-200/40">
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_25%,rgba(0,229,255,0.26),transparent_28%),radial-gradient(circle_at_72%_55%,rgba(255,43,214,0.22),transparent_30%),linear-gradient(135deg,rgba(255,203,102,0.16),transparent_42%)]" />
+          <div className="relative grid gap-5 sm:grid-cols-[0.95fr_1.05fr] items-center">
+            <div>
+              <p className="text-[11px] font-black uppercase tracking-[0.22em] text-cyan-100">Live skills simulator</p>
+              <h2 className="mt-2 text-3xl sm:text-4xl leading-tight">Enter a moving workshop, choose tools, and complete practical steps.</h2>
+              <p className="mt-3 text-sm leading-7 text-[#D7C5BA]">The upgraded workshop now has animated lighting, glowing equipment targets, keyboard movement, clickable tool feedback, and mission evidence capture.</p>
+            </div>
+            <div className="relative h-44 overflow-hidden rounded-[1.4rem] border border-white/10 bg-slate-950/60 shadow-[0_30px_90px_rgba(0,0,0,0.35)]">
+              <motion.div className="absolute left-5 top-5 h-20 w-20 rounded-full bg-cyan-300/30 blur-2xl" animate={{ x: [0, 210, 80, 0], y: [0, 28, 88, 0] }} transition={{ duration: 5.6, repeat: Infinity, ease: 'easeInOut' }} />
+              <motion.div className="absolute right-8 top-8 h-16 w-16 rounded-full bg-fuchsia-400/30 blur-2xl" animate={{ x: [0, -160, -60, 0], y: [0, 68, 18, 0] }} transition={{ duration: 6.4, repeat: Infinity, ease: 'easeInOut' }} />
+              <div className="absolute inset-x-6 bottom-8 grid grid-cols-4 gap-3">
+                {['PPE', 'Tool', 'Safety', 'Evidence'].map((label, index) => (
+                  <motion.div key={label} className="rounded-2xl border border-white/10 bg-white/10 p-3 text-center text-[10px] font-black uppercase tracking-[0.14em] text-white" animate={{ y: [0, -8, 0], borderColor: ['rgba(255,255,255,0.12)', 'rgba(103,232,249,0.5)', 'rgba(255,255,255,0.12)'] }} transition={{ duration: 2.8, repeat: Infinity, delay: index * 0.22 }}>
+                    {label}
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </Link>
+
+        <div className="premium-card rounded-[1.75rem] p-5 sm:p-6">
+          <p className="text-[11px] font-black uppercase tracking-[0.22em] text-[#FFCB66]">Premium learning loop</p>
+          <div className="mt-4 space-y-3">
+            {['Move through the workshop with WASD or arrow keys', 'Tap glowing assets to inspect tools and PPE', 'Complete guided steps to unlock evidence records'].map((step, index) => (
+              <div key={step} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.045] p-3">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#00E5FF] via-[#FF2BD6] to-[#FFCB66] text-xs font-black text-slate-950">{index + 1}</span>
+                <p className="text-sm text-[#E8DDD6]">{step}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </motion.section>
+
       <motion.section variants={itemVariants} className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {stats.map((stat) => {
           const Icon = stat.icon;

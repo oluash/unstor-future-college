@@ -1,5 +1,5 @@
-import { useState, useEffect, type ReactNode } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { useState, useEffect, useRef, type ReactNode } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Physics } from '@react-three/cannon';
 import { PointerLockControls } from '@react-three/drei';
 import SkyDome from '@/components/three/SkyDome';
@@ -12,6 +12,83 @@ import {
 import type { TradeId } from '@/types/college';
 import { BUILDINGS } from '@/data/buildings';
 import { useCollegeStore } from '@/store/collegeStore';
+import { Vector3, type Mesh, type PointLight } from 'three';
+
+function FirstPersonMovement({ disabled }: { disabled: boolean }) {
+  const { camera } = useThree();
+  const keys = useRef<Record<string, boolean>>({});
+  const forward = useRef(new Vector3());
+  const side = useRef(new Vector3());
+  const next = useRef(new Vector3());
+
+  useEffect(() => {
+    const down = (event: KeyboardEvent) => {
+      keys.current[event.code] = true;
+    };
+    const up = (event: KeyboardEvent) => {
+      keys.current[event.code] = false;
+    };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+    };
+  }, []);
+
+  useFrame((_, delta) => {
+    if (disabled) return;
+    camera.getWorldDirection(forward.current);
+    forward.current.y = 0;
+    forward.current.normalize();
+    side.current.crossVectors(forward.current, camera.up).normalize();
+
+    next.current.set(0, 0, 0);
+    if (keys.current.KeyW || keys.current.ArrowUp) next.current.add(forward.current);
+    if (keys.current.KeyS || keys.current.ArrowDown) next.current.sub(forward.current);
+    if (keys.current.KeyA || keys.current.ArrowLeft) next.current.sub(side.current);
+    if (keys.current.KeyD || keys.current.ArrowRight) next.current.add(side.current);
+
+    if (next.current.lengthSq() > 0) {
+      next.current.normalize().multiplyScalar(delta * 3.2);
+      camera.position.add(next.current);
+      camera.position.x = Math.max(-8.5, Math.min(8.5, camera.position.x));
+      camera.position.z = Math.max(-6.5, Math.min(6.5, camera.position.z));
+      camera.position.y = 1.6;
+    }
+  });
+
+  return null;
+}
+
+function MovingWorkshopBeacon({ color = '#00E5FF' }: { color?: string }) {
+  const beaconRef = useRef<PointLight>(null);
+  const glowRef = useRef<Mesh>(null);
+
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    const x = Math.sin(t * 0.65) * 4.2;
+    const z = Math.cos(t * 0.5) * 3.2;
+    if (beaconRef.current) {
+      beaconRef.current.position.set(x, 4.1 + Math.sin(t * 1.2) * 0.25, z);
+      beaconRef.current.intensity = 1.1 + Math.sin(t * 2.6) * 0.25;
+    }
+    if (glowRef.current) {
+      glowRef.current.position.set(x, 0.05, z);
+      glowRef.current.scale.setScalar(1 + Math.sin(t * 3.4) * 0.18);
+    }
+  });
+
+  return (
+    <group>
+      <pointLight ref={beaconRef} color={color} intensity={1.1} distance={8} />
+      <mesh ref={glowRef} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.42, 0.56, 48]} />
+        <meshBasicMaterial color={color} transparent opacity={0.34} />
+      </mesh>
+    </group>
+  );
+}
 
 interface WorkshopShellProps {
   tradeId: TradeId;
@@ -137,6 +214,7 @@ export default function WorkshopShell({
             castShadow
             shadow-mapSize={[1024, 1024]}
           />
+          <MovingWorkshopBeacon color="#00E5FF" />
           {hasSky && <SkyDome color="#5C87B0" />}
           <fog attach="fog" args={[fogColor, 18, settings.graphicsQuality === 'low' ? 34 : 48]} />
 
@@ -172,7 +250,8 @@ export default function WorkshopShell({
           {/* Workshop content */}
           {children}
 
-          {/* Player controller placeholder - simple camera */}
+          {/* Player movement and mouse-look controls */}
+          <FirstPersonMovement disabled={showSafety || showMenu || isTouchMode || isPresentationMode} />
           {!isTouchMode && !isPresentationMode && (
             <PointerLockControls
               onLock={() => setPointerLocked(true)}
@@ -248,7 +327,7 @@ export default function WorkshopShell({
             {/* Controls hint */}
             <div className="sim-hud-panel rounded-2xl px-3 py-2 text-right hidden sm:block">
               <p className="text-[10px] text-[#A89388]">{isTouchMode ? 'Touch drag look | Tap interact' : isPresentationMode ? 'Projector view | Guided demo mode' : 'WASD Move | Mouse Look'}</p>
-              <p className="text-[10px] text-[#A89388]">E Interact | Q Drop | F Zoom</p>
+              <p className="text-[10px] text-[#A89388]">Click glowing tools | Arrow keys also move</p>
               <p className="text-[10px] text-[#A89388]">TAB Menu | AI Tutor available</p>
             </div>
           </div>
